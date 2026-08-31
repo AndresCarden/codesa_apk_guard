@@ -2,6 +2,10 @@ name: codesa_apk_guard
 description: Native Android security and anti-tampering checks for Flutter applications.
 version: 0.1.0
 
+homepage: https://github.com/AndresCarden/codesa_apk_guard
+repository: https://github.com/AndresCarden/codesa_apk_guard
+issue_tracker: https://github.com/AndresCarden/codesa_apk_guard/issues
+
 topics:
   - security
   - android
