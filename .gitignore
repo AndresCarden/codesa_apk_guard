@@ -1,0 +1,8 @@
+.dart_tool/
+.packages
+build/
+.idea/
+*.iml
+android/.gradle/
+android/build/
+example/build/

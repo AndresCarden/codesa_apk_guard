@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <package android:name="com.cih.game_cih" />
+        <package android:name="org.sbtools.gamehack" />
+        <package android:name="com.chelpus.lackypatch" />
+    </queries>
+
+</manifest>
