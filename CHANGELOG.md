@@ -1,3 +1,9 @@
+## 0.2.2
+
+- Improved Android emulator detection for BlueStacks environments.
+- Added BlueStacks-specific runtime property detection.
+- Added additional EGL emulation and shared-filesystem runtime indicators.
+
 ## 0.2.1
 
 - Fixed README preview image rendering on pub.dev.
