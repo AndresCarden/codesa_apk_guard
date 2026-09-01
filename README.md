@@ -10,7 +10,7 @@ Proporciona una API Flutter respaldada por controles de seguridad implementados 
 
 <p align="center">
   <img
-    src="assets/codesa.png"
+    src="https://raw.githubusercontent.com/AndresCarden/codesa_apk_guard/main/assets/codesa.png"
     alt="CODESA APK Guard - resultados del análisis de seguridad"
     width="100%"
   />

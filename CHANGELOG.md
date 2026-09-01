@@ -1,3 +1,9 @@
+## 0.2.1
+
+- Fixed README preview image rendering on pub.dev.
+- Added the CODESA APK Guard security overview image to the published package.
+- Updated package metadata to reflect Android and iOS support.
+
 ## 0.2.0
 
 - Added native iOS support.

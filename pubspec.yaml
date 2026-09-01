@@ -1,6 +1,6 @@
 name: codesa_apk_guard
 description: Native Android security and anti-tampering checks for Flutter applications.
-version: 0.2.0
+version: 0.2.1
 
 homepage: https://github.com/AndresCarden/codesa_apk_guard
 repository: https://github.com/AndresCarden/codesa_apk_guard
@@ -9,6 +9,7 @@ issue_tracker: https://github.com/AndresCarden/codesa_apk_guard/issues
 topics:
   - security
   - android
+  - ios
   - anti-tampering
   - root-detection
   - flutter-plugin
@@ -27,6 +28,9 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 
 flutter:
+  assets:
+    - assets/codesa.png
+
   plugin:
     platforms:
       android:
