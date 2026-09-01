@@ -1,10 +1,10 @@
 # CODESA APK Guard
 
-`codesa_apk_guard` es un plugin de seguridad para aplicaciones Flutter en Android.
+`codesa_apk_guard` es un plugin de seguridad para aplicaciones Flutter en Android e iOS.
 
-Proporciona una API Flutter respaldada por controles de seguridad implementados de forma nativa en Kotlin, orientados a detectar indicadores relacionados con manipulación de la aplicación, reempaquetado, depuración, root, hooking, emuladores, depuración USB, clonación, herramientas de modificación y alteraciones del entorno de ejecución.
+Proporciona una API Flutter respaldada por controles de seguridad implementados de forma nativa en Kotlin para Android y Swift para iOS, orientados a detectar indicadores relacionados con manipulación de la aplicación, reempaquetado, depuración, root/jailbreak, hooking, emuladores o Simulator, clonación, herramientas de modificación y alteraciones del entorno de ejecución.
 
-> Actualmente el plugin soporta únicamente Android.
+> Actualmente el plugin soporta Android e iOS.
 
 ## Objetivo
 
@@ -21,32 +21,40 @@ CodesaApkGuard
         v
 MethodChannel
         |
-        v
-Plugin Android
-        |
-        v
-Detectores nativos Kotlin
-        |
-        v
-GuardReport
+        +--------------------+
+        |                    |
+        v                    v
+Plugin Android          Plugin iOS
+        |                    |
+        v                    v
+Detectores Kotlin       Detectores Swift
+        |                    |
+        +---------+----------+
+                  |
+                  v
+             GuardReport
 ```
 
-La aplicación consumidora puede utilizar los resultados para tomar sus propias decisiones de riesgo o utilizar el modo de bloqueo proporcionado por el plugin.
+La aplicación consumidora puede utilizar los resultados para tomar sus propias decisiones de riesgo.
+
+En Android, `CodesaApkGuard.enforce()` puede aplicar el mecanismo de cierre nativo cuando `blockOnDetection` está habilitado.
+
+En iOS, `enforce()` ejecuta actualmente los controles y devuelve el `GuardReport`, pero no finaliza forzosamente el proceso de la aplicación.
 
 ## Controles disponibles
 
 | # | Control | Descripción |
 |---|---|---|
 | 1 | Code Hooking | Detecta indicadores asociados con frameworks o mecanismos de hooking e instrumentación. |
-| 2 | Security Config Manipulation | Revisa configuraciones Android potencialmente inseguras o manipuladas. |
-| 3 | Source Code Modification | Valida los archivos DEX instalados mediante hashes SHA-256 confiables. |
-| 4 | Application Repackaging | Valida indicadores relacionados con firma e instalador de la aplicación. |
-| 5 | Application Debugging | Detecta aplicaciones `debuggable`, debugger conectado o espera de debugger. |
-| 6 | Rooted Device | Detecta indicadores comunes de root y ambientes con riesgo de root. |
+| 2 | Security Config Manipulation | Revisa configuraciones de seguridad potencialmente inseguras o manipuladas según la plataforma. |
+| 3 | Source Code Modification | Valida la integridad del código o ejecutable contra referencias SHA-256 configuradas. |
+| 4 | Application Repackaging | Busca inconsistencias de identidad, firma o empaquetado según la plataforma. |
+| 5 | Application Debugging | Detecta indicadores de depuración activa según las capacidades de cada plataforma. |
+| 6 | Rooted Device | Detecta indicadores de root en Android y de jailbreak en iOS. |
 | 7 | App Cloning Environment | Detecta indicadores relacionados con clonación o virtualización de aplicaciones. |
-| 8 | Malware & Cheat Tool | Busca paquetes conocidos asociados con herramientas de modificación o cheat. |
-| 9 | Emulator | Evalúa diferentes indicadores de ejecución dentro de un emulador Android. |
-| 10 | USB Debugging | Comprueba si ADB / depuración USB está habilitado. |
+| 8 | Malware & Cheat Tool | Busca indicadores de herramientas de manipulación o cheat según las señales disponibles en cada plataforma. |
+| 9 | Emulator | Detecta ejecución dentro de un emulador Android o iOS Simulator. |
+| 10 | USB Debugging | Detecta ADB en Android; en iOS informa que no existe una API pública equivalente. |
 | 11 | Speed Modification | Busca anomalías temporales que puedan indicar manipulación de velocidad. |
 | 12 | Other | Categoría reservada para futuras extensiones o controles específicos. |
 
@@ -54,9 +62,18 @@ La aplicación consumidora puede utilizar los resultados para tomar sus propias 
 
 - Flutter `>=3.44.0`
 - Dart `>=3.12.0 <4.0.0`
+
+### Android
+
 - Android API 23 o superior
 - Java 17
-- Configuración Android compatible con Android Gradle Plugin 9
+- Configuración compatible con Android Gradle Plugin 9
+
+### iOS
+
+- iOS 13.0 o superior
+- Swift 5
+- Swift Package Manager o CocoaPods
 
 ## Instalación
 
@@ -64,7 +81,7 @@ Cuando el paquete esté publicado en pub.dev:
 
 ```yaml
 dependencies:
-  codesa_apk_guard: ^0.1.0
+  codesa_apk_guard: ^0.2.0
 ```
 
 Después:
@@ -78,7 +95,7 @@ Durante desarrollo local puede utilizarse mediante `path`:
 ```yaml
 dependencies:
   codesa_apk_guard:
-    path: ../codesa_apk_guard_plugin_native
+    path: ../codesa_apk_guard
 ```
 
 ## Importación
@@ -194,6 +211,14 @@ Cuando se detecta una amenaza configurada y existe una Activity Android disponib
 finishAffinity()
 ```
 
+### Comportamiento de `enforce()` en iOS
+
+En iOS, `enforce()` no finaliza actualmente el proceso de la aplicación.
+
+El plugin ejecuta los controles configurados y devuelve el mismo modelo `GuardReport` para que la aplicación consumidora aplique su propia política de seguridad.
+
+No se utiliza `exit(0)` ni otra terminación forzada del proceso como mecanismo equivalente a `finishAffinity()`.
+
 ### Configuración explícita con `enforce()`
 
 Si se proporciona manualmente un `ApkGuardConfig`, se utiliza el valor de `blockOnDetection` de esa configuración.
@@ -235,12 +260,12 @@ const config = ApkGuardConfig(
     ThreatType.applicationDebugging,
     ThreatType.rootedDevice,
   },
-  expectedSigningSha256: {
+  expectedSigningSha256: [
     'SHA256_CERTIFICADO_PRODUCCION',
-  },
-  expectedDexSha256: {
+  ],
+  expectedDexSha256: [
     'SHA256_DEX_CONFIABLE',
-  },
+  ],
 );
 ```
 
@@ -252,7 +277,77 @@ final report = await CodesaApkGuard.check(
 );
 ```
 
-## Modificación del código fuente
+## Comportamiento de los controles en iOS
+
+La API Dart utiliza los mismos `ThreatType` en Android e iOS, pero algunas señales disponibles son diferentes por las características y APIs públicas de cada plataforma.
+
+| Control | Comportamiento en iOS |
+|---|---|
+| Code Hooking | Inspecciona imágenes cargadas en el proceso y busca indicadores conocidos de hooking o instrumentación. |
+| Security Config Manipulation | Revisa configuraciones relevantes de `NSAppTransportSecurity` y excepciones ATS potencialmente inseguras. |
+| Source Code Modification | Calcula SHA-256 del ejecutable principal y lo compara con `expectedExecutableSha256` cuando se configura una referencia. |
+| Application Repackaging | Compara el `Bundle Identifier` con `expectedBundleIdentifiers` cuando se configura una referencia. |
+| Application Debugging | Detecta si el proceso está siendo trazado por un debugger. |
+| Rooted Device | En iOS representa detección heurística de jailbreak. |
+| App Cloning Environment | Revisa inconsistencias del bundle, sandbox e identidad de ejecución compatibles con un entorno alterado. |
+| Malware & Cheat Tool | Busca artefactos o imágenes cargadas asociadas con herramientas de manipulación. No enumera aplicaciones instaladas. |
+| Emulator | Detecta ejecución dentro de iOS Simulator. |
+| USB Debugging | iOS no expone una API pública equivalente a ADB; este control es informativo y la depuración activa se cubre con `Application Debugging`. |
+| Speed Modification | Compara la progresión del reloj de pared y del reloj monotónico durante un intervalo controlado. |
+
+### Integridad del ejecutable en iOS
+
+Para `Source Code Modification`, iOS puede comparar el SHA-256 del ejecutable principal contra `expectedExecutableSha256`.
+
+```dart
+const config = ApkGuardConfig(
+  expectedExecutableSha256: [
+    'SHA256_EJECUTABLE_IOS_CONFIABLE',
+  ],
+);
+```
+
+El hash esperado debe provenir de un proceso de build o release controlado. Si no se configura una referencia, el plugin puede calcular el hash actual, pero no afirma que el ejecutable haya sido validado contra una referencia confiable.
+
+### Identidad de aplicación en iOS
+
+`Application Repackaging` puede comparar el Bundle Identifier actual contra `expectedBundleIdentifiers`.
+
+```dart
+const config = ApkGuardConfig(
+  expectedBundleIdentifiers: [
+    'com.empresa.aplicacion',
+  ],
+);
+```
+
+Esta señal ayuda a detectar inconsistencias de identidad, pero no equivale a una validación criptográfica de firma como la disponible en Android.
+
+### Jailbreak
+
+En iOS, `ThreatType.rootedDevice` representa la búsqueda heurística de indicadores de jailbreak. La ausencia de indicadores no garantiza que el dispositivo no haya sido modificado.
+
+El iOS Simulator no se reporta automáticamente como dispositivo con jailbreak.
+
+### USB Debugging en iOS
+
+iOS no expone a aplicaciones de terceros una API pública equivalente a `ADB_ENABLED` de Android. Por eso `ThreatType.usbDebugging` en iOS es informativo y no afirma detectar un estado global de depuración USB.
+
+La detección de un debugger adjunto al proceso se realiza mediante `ThreatType.applicationDebugging`.
+
+### Simulator
+
+En iOS, `ThreatType.emulator` reporta positivamente la ejecución dentro de iOS Simulator.
+
+Por tanto, si se ejecutan todos los controles en Simulator, `report.safe` puede ser `false` debido únicamente al hallazgo `ThreatType.emulator`.
+
+### Privacy Manifest
+
+La implementación iOS incluye `PrivacyInfo.xcprivacy`.
+
+El control `Speed Modification` utiliza tiempo monotónico del sistema y el Privacy Manifest declara el uso correspondiente de Required Reason APIs. El manifest se incluye como recurso tanto con Swift Package Manager como con CocoaPods.
+
+## Modificación del código fuente en Android
 
 El control `Source Code Modification` calcula hashes SHA-256 de las entradas:
 
@@ -265,9 +360,9 @@ del APK instalado.
 Los hashes esperados pueden configurarse mediante:
 
 ```dart
-expectedDexSha256: {
+expectedDexSha256: [
   'SHA256_DEX_CONFIABLE',
-}
+]
 ```
 
 El detector compara los hashes obtenidos del APK instalado contra el conjunto de hashes confiables configurado.
@@ -284,7 +379,7 @@ Modificar código o configuración de la aplicación puede modificar el DEX gene
 
 Si no se configura `expectedDexSha256`, el detector informa que no existe una referencia DEX configurada en lugar de afirmar que hubo modificación.
 
-## Reempaquetado de aplicación
+## Reempaquetado de aplicación en Android
 
 El control `Application Repackaging` puede validar la huella SHA-256 del certificado utilizado para firmar la aplicación.
 
@@ -292,9 +387,9 @@ Ejemplo:
 
 ```dart
 const config = ApkGuardConfig(
-  expectedSigningSha256: {
+  expectedSigningSha256: [
     'SHA256_CERTIFICADO_PRODUCCION',
-  },
+  ],
 );
 ```
 
@@ -307,6 +402,18 @@ No debe utilizarse el certificado debug como referencia de confianza para produc
 También pueden configurarse paquetes instaladores confiables.
 
 La configuración predeterminada contempla instaladores Android conocidos utilizados por Google Play y determinados instaladores del sistema.
+
+También puede configurarse explícitamente mediante `expectedInstallerPackages`:
+
+```dart
+const config = ApkGuardConfig(
+  expectedInstallerPackages: [
+    'com.android.vending',
+    'com.google.android.packageinstaller',
+    'com.samsung.android.packageinstaller',
+  ],
+);
+```
 
 Una aplicación distribuida mediante mecanismos diferentes debe definir una política acorde con su modelo de distribución.
 
@@ -358,7 +465,7 @@ El detector revisa indicadores como:
 
 Las aplicaciones de producción normalmente deben compilarse sin el indicador `debuggable`.
 
-## Root
+## Root en Android
 
 El control de root utiliza diferentes señales disponibles para la aplicación Android.
 
@@ -419,7 +526,7 @@ Entre las señales evaluadas pueden encontrarse:
 
 Se utilizan varias señales para evitar depender únicamente de una propiedad.
 
-## USB Debugging / ADB
+## USB Debugging / ADB en Android
 
 El plugin comprueba el estado de ADB disponible mediante Android.
 
@@ -506,7 +613,7 @@ La aplicación consumidora debe definir su política teniendo en cuenta:
 | Plataforma | Estado |
 |---|---|
 | Android | Soportado |
-| iOS | No implementado actualmente |
+| iOS | Soportado |
 | Web | No soportado |
 | Windows | No soportado |
 | macOS | No soportado |

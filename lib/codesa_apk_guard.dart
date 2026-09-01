@@ -83,6 +83,8 @@ class ApkGuardConfig {
     this.checks = const <ThreatType>{},
     this.expectedSigningSha256 = const <String>[],
     this.expectedDexSha256 = const <String>[],
+    this.expectedExecutableSha256 = const <String>[],
+    this.expectedBundleIdentifiers = const <String>[],
     this.expectedInstallerPackages = const <String>[
       'com.android.vending',
       'com.google.android.packageinstaller',
@@ -94,6 +96,8 @@ class ApkGuardConfig {
   final Set<ThreatType> checks;
   final List<String> expectedSigningSha256;
   final List<String> expectedDexSha256;
+  final List<String> expectedExecutableSha256;
+  final List<String> expectedBundleIdentifiers;
   final List<String> expectedInstallerPackages;
 
   Map<String, dynamic> toMap() => {
@@ -103,6 +107,8 @@ class ApkGuardConfig {
             : checks.map(_threatTypeToString).toList(),
         'expectedSigningSha256': expectedSigningSha256,
         'expectedDexSha256': expectedDexSha256,
+        'expectedExecutableSha256': expectedExecutableSha256,
+        'expectedBundleIdentifiers': expectedBundleIdentifiers,
         'expectedInstallerPackages': expectedInstallerPackages,
       };
 }

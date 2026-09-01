@@ -1,5 +1,6 @@
 name: codesa_apk_guard_example
 description: Example application for codesa_apk_guard.
+version: 1.0.0+1
 publish_to: none
 
 environment:

@@ -20,6 +20,8 @@ void main() {
       expect(config.checks, isEmpty);
       expect(config.expectedSigningSha256, isEmpty);
       expect(config.expectedDexSha256, isEmpty);
+      expect(config.expectedExecutableSha256, isEmpty);
+      expect(config.expectedBundleIdentifiers, isEmpty);
 
       expect(
         config.expectedInstallerPackages,
@@ -56,6 +58,16 @@ void main() {
       );
 
       expect(
+        map['expectedExecutableSha256'],
+        equals(const <String>[]),
+      );
+
+      expect(
+        map['expectedBundleIdentifiers'],
+        equals(const <String>[]),
+      );
+
+      expect(
         map['expectedInstallerPackages'],
         equals(
           const <String>[
@@ -81,6 +93,12 @@ void main() {
         ],
         expectedDexSha256: [
           '123456ABCDEF',
+        ],
+        expectedExecutableSha256: [
+          'IOS_EXECUTABLE_SHA256',
+        ],
+        expectedBundleIdentifiers: [
+          'com.codesa.secureapp',
         ],
         expectedInstallerPackages: [
           'com.android.vending',
@@ -117,6 +135,24 @@ void main() {
         equals(
           const <String>[
             '123456ABCDEF',
+          ],
+        ),
+      );
+
+      expect(
+        map['expectedExecutableSha256'],
+        equals(
+          const <String>[
+            'IOS_EXECUTABLE_SHA256',
+          ],
+        ),
+      );
+
+      expect(
+        map['expectedBundleIdentifiers'],
+        equals(
+          const <String>[
+            'com.codesa.secureapp',
           ],
         ),
       );
@@ -422,6 +458,12 @@ void main() {
           expectedDexSha256: [
             'DEX_SHA256',
           ],
+          expectedExecutableSha256: [
+            'IOS_EXECUTABLE_SHA256',
+          ],
+          expectedBundleIdentifiers: [
+            'com.codesa.secureapp',
+          ],
           expectedInstallerPackages: [
             'com.android.vending',
           ],
@@ -459,6 +501,24 @@ void main() {
         equals(
           const <String>[
             'DEX_SHA256',
+          ],
+        ),
+      );
+
+      expect(
+        arguments['expectedExecutableSha256'],
+        equals(
+          const <String>[
+            'IOS_EXECUTABLE_SHA256',
+          ],
+        ),
+      );
+
+      expect(
+        arguments['expectedBundleIdentifiers'],
+        equals(
+          const <String>[
+            'com.codesa.secureapp',
           ],
         ),
       );

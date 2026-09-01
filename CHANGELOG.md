@@ -1,3 +1,25 @@
+## 0.2.0
+
+- Added native iOS support.
+- Added Swift Package Manager support for iOS.
+- Added CocoaPods support for iOS.
+- Added iOS implementations for:
+  - Code Hooking
+  - Security Config Manipulation
+  - Source Code Modification
+  - Application Repackaging
+  - Application Debugging
+  - Rooted Device / Jailbreak
+  - App Cloning Environment
+  - Malware / Cheat Tool
+  - Emulator
+  - USB Debugging compatibility reporting
+  - Speed Modification
+- Added `expectedExecutableSha256` for iOS executable integrity validation.
+- Added `expectedBundleIdentifiers` for iOS application identity validation.
+- Improved iOS malware/tool detection to avoid false positives from legitimate Simulator frameworks.
+- Maintains Android compatibility from 0.1.0.
+
 # Registro de cambios
 
 Todos los cambios relevantes de este paquete serán documentados en este archivo.
