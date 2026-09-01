@@ -853,27 +853,112 @@ object ApkGuard {
         )
     }
 
+    private fun getSystemProperty(key: String): String {
+        return try {
+            val process = ProcessBuilder("getprop", key)
+                .redirectErrorStream(true)
+                .start()
+
+            val finished = process.waitFor(
+                500,
+                java.util.concurrent.TimeUnit.MILLISECONDS
+            )
+
+            if (!finished) {
+                process.destroyForcibly()
+                ""
+            } else {
+                process.inputStream
+                    .bufferedReader()
+                    .use { it.readText().trim() }
+            }
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+
     private fun detectEmulator(): ThreatFinding {
-        val score = listOf(
+        val evidence = linkedSetOf<String>()
+
+        // Standard Android emulator / Genymotion indicators.
+        if (
             Build.FINGERPRINT.startsWith("generic") ||
-                Build.FINGERPRINT.contains("emulator", true),
+            Build.FINGERPRINT.contains("emulator", true)
+        ) {
+            evidence += "build:fingerprint"
+        }
+
+        if (
             Build.MODEL.contains("google_sdk", true) ||
-                Build.MODEL.contains("Emulator", true) ||
-                Build.MODEL.contains("Android SDK built for", true),
-            Build.MANUFACTURER.contains("Genymotion", true),
+            Build.MODEL.contains("Emulator", true) ||
+            Build.MODEL.contains("Android SDK built for", true)
+        ) {
+            evidence += "build:model"
+        }
+
+        if (Build.MANUFACTURER.contains("Genymotion", true)) {
+            evidence += "build:genymotion"
+        }
+
+        if (
             Build.HARDWARE.contains("goldfish", true) ||
-                Build.HARDWARE.contains("ranchu", true),
+            Build.HARDWARE.contains("ranchu", true)
+        ) {
+            evidence += "build:hardware"
+        }
+
+        if (
             Build.PRODUCT.contains("sdk", true) ||
-                Build.PRODUCT.contains("emulator", true)
-        ).count { it }
+            Build.PRODUCT.contains("emulator", true)
+        ) {
+            evidence += "build:product"
+        }
+
+        // BlueStacks-specific/runtime indicators.
+        val bstImePort = getSystemProperty("ro.bst.ime_listener_port")
+        val eglHardware = getSystemProperty("ro.hardware.egl")
+        val mountSfBoot = getSystemProperty("ro.boottime.mountsf")
+
+        val blueStacksSpecific = bstImePort.isNotBlank()
+
+        if (blueStacksSpecific) {
+            evidence += "bluestacks:ro.bst.ime_listener_port"
+        }
+
+        if (eglHardware.equals("emulation", ignoreCase = true)) {
+            evidence += "runtime:egl-emulation"
+        }
+
+        if (mountSfBoot.isNotBlank()) {
+            evidence += "runtime:mountsf"
+        }
+
+        val buildIndicators = evidence.count { it.startsWith("build:") }
+
+        val detected =
+            blueStacksSpecific ||
+            buildIndicators >= 2 ||
+            (
+                evidence.contains("runtime:egl-emulation") &&
+                evidence.contains("runtime:mountsf")
+            )
+
+        val confidence = when {
+            blueStacksSpecific -> 99
+            evidence.contains("runtime:egl-emulation") &&
+                evidence.contains("runtime:mountsf") -> 95
+            buildIndicators >= 3 -> 90
+            buildIndicators >= 2 -> 80
+            else -> 0
+        }
 
         return ThreatFinding(
             ThreatType.EMULATOR,
-            score >= 2,
-            score * 20,
-            if (score >= 2) ThreatSeverity.MEDIUM else ThreatSeverity.INFO,
-            if (score >= 2) {
-                "Multiple emulator build indicators detected"
+            detected,
+            confidence,
+            if (detected) ThreatSeverity.MEDIUM else ThreatSeverity.INFO,
+            if (detected) {
+                "Emulator indicators detected: ${evidence.joinToString(", ")}"
             } else {
                 "No strong emulator fingerprint detected"
             }
